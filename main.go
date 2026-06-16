@@ -11,10 +11,13 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/phrypy/lapsed/internal/analyze"
 	"github.com/phrypy/lapsed/internal/collect"
+	"github.com/phrypy/lapsed/internal/install"
 	"github.com/phrypy/lapsed/internal/render"
 	"github.com/phrypy/lapsed/internal/scheduler"
 	"github.com/phrypy/lapsed/internal/sources"
@@ -35,6 +38,22 @@ const (
 func main() { os.Exit(run(os.Args[1:])) }
 
 func run(args []string) int {
+	// Subcommands (no leading dash). Bare scan mode takes no positional args, so
+	// any plain word must be a command.
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		switch args[0] {
+		case "install":
+			return cmdInstall(args[1:])
+		case "uninstall":
+			return cmdUninstall(args[1:])
+		case "digest":
+			return cmdDigest()
+		default:
+			fmt.Fprintf(os.Stderr, "error: unknown command %q (try: install, uninstall, digest, or no command to scan)\n", args[0])
+			return exitUsage
+		}
+	}
+
 	fs := flag.NewFlagSet("lapsed", flag.ContinueOnError)
 	fs.SetOutput(os.Stderr)
 	var (
@@ -117,6 +136,77 @@ func anyLapsed(verdicts []scheduler.Verdict) bool {
 	return false
 }
 
+func cmdInstall(args []string) int {
+	fs := flag.NewFlagSet("lapsed install", flag.ContinueOnError)
+	at := fs.String("at", "09:00", "time of day for the daily digest (HH:MM)")
+	if err := fs.Parse(args); err != nil {
+		return exitUsage
+	}
+	hour, minute, err := parseHHMM(*at)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return exitUsage
+	}
+	p, err := install.Resolve()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return exitUsage
+	}
+	if err := install.Install(os.Stdout, p, hour, minute); err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return exitUsage
+	}
+	return exitOK
+}
+
+func cmdUninstall(_ []string) int {
+	p, err := install.Resolve()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return exitUsage
+	}
+	if err := install.Uninstall(os.Stdout, p); err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return exitUsage
+	}
+	return exitOK
+}
+
+// cmdDigest is what the scheduled job runs: it scans, writes the cached report
+// and the login alert, and prints a one-line status.
+func cmdDigest() int {
+	p, err := install.Resolve()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return exitUsage
+	}
+	n, err := install.WriteDigest(p)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return exitUsage
+	}
+	if n > 0 {
+		fmt.Printf("lapsed: %d job(s) have lapsed\n", n)
+		return exitLapsed
+	}
+	fmt.Println("lapsed: all clear")
+	return exitOK
+}
+
+func parseHHMM(s string) (hour, minute int, err error) {
+	parts := strings.SplitN(strings.TrimSpace(s), ":", 2)
+	if len(parts) != 2 {
+		return 0, 0, fmt.Errorf("--at must be HH:MM, got %q", s)
+	}
+	if hour, err = strconv.Atoi(parts[0]); err != nil || hour < 0 || hour > 23 {
+		return 0, 0, fmt.Errorf("--at hour must be 0-23, got %q", parts[0])
+	}
+	if minute, err = strconv.Atoi(parts[1]); err != nil || minute < 0 || minute > 59 {
+		return 0, 0, fmt.Errorf("--at minute must be 0-59, got %q", parts[1])
+	}
+	return hour, minute, nil
+}
+
 func loadSources(path string) (*sources.DB, error) {
 	data := defaultSources
 	if path != "" {
@@ -145,10 +235,16 @@ func usage(fs *flag.FlagSet) {
 
 USAGE:
   lapsed [flags]
+  lapsed <command>
 
   Reads the current user's cron and launchd jobs and reports which have lapsed:
   never-fires, malformed, orphaned (missing program), or last-run-failed. Jobs
   it cannot fully read are reported "unverified", never "dead".
+
+COMMANDS:
+  install [--at HH:MM]   opt in to a daily digest + a one-line login alert
+  uninstall              remove the digest job and login alert
+  digest                 run a scan and refresh the cached digest (used by the job)
 
 EXAMPLES:
   lapsed                     check this user's cron + launchd jobs
@@ -156,6 +252,7 @@ EXAMPLES:
   lapsed --only launchd      only launchd agents
   lapsed --json              machine-readable (schemaVersion-tagged)
   lapsed --list-quirks       show the sourced facts lapsed relies on
+  lapsed install             get a heads-up at login when a job lapses
 
 FLAGS:
 `)
