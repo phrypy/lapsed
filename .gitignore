@@ -1,0 +1,10 @@
+# Build output
+/lapsed
+/dist/
+*.out
+*.test
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/

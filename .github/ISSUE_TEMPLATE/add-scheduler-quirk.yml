@@ -1,0 +1,41 @@
+name: Add / update a scheduler fact
+description: Add a sourced per-scheduler fact lapsed relies on (a path, a last-run signal, a schedule grammar).
+title: "sources: add <scheduler> <topic>"
+labels: ["good first issue", "sources"]
+body:
+  - type: dropdown
+    id: scheduler
+    attributes:
+      label: Scheduler
+      options: [cron, launchd, systemd]
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      placeholder: darwin | linux | all
+    validations:
+      required: true
+  - type: input
+    id: topic
+    attributes:
+      label: Topic (short slug)
+      placeholder: e.g. timer-next-elapse, agent-search-paths
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: The fact
+      description: One or two sentences describing the behavior lapsed should rely on.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source (REQUIRED)
+      description: A link proving it (a man-page, doc, changelog, or commit).
+      placeholder: https://man7.org/linux/man-pages/man5/systemd.timer.5.html
+    validations:
+      required: true

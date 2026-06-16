@@ -1,0 +1,49 @@
+# sources.toml: the community-editable table of scheduler facts lapsed relies on.
+#
+# Adding a row is the easiest way to contribute. Every row MUST cite a source
+# (a man-page, vendor doc, or commit) and a verification date. An unsourced
+# behavior is how this tool would ship a false positive, so `lapsed` refuses to
+# load a row without one. See CONTRIBUTING.md.
+
+schema_version = 1
+
+[[quirk]]
+scheduler = "launchd"
+platform = "darwin"
+topic = "agent-search-paths"
+detail = "Per-user launchd agents are loaded from ~/Library/LaunchAgents; lapsed scans there for the current user (system-wide /Library/LaunchAgents and other users need root and are out of v1 scope)."
+source = "https://www.manpagez.com/man/5/launchd.plist/"
+last_verified = "2026-06-17"
+
+[[quirk]]
+scheduler = "launchd"
+platform = "darwin"
+topic = "last-exit-status"
+detail = "`launchctl list <label>` reports LastExitStatus as a waitpid status; a non-zero value means the job's last run did not exit cleanly. This is the structured last-run signal lapsed trusts (no log scraping)."
+source = "https://ss64.com/mac/launchctl.html"
+last_verified = "2026-06-17"
+
+[[quirk]]
+scheduler = "cron"
+platform = "all"
+topic = "user-crontab-read"
+detail = "A user's crontab is read with `crontab -l`; cron records no native last-run, so lapsed leaves cron last-run Unverified unless the job writes its own marker."
+source = "https://man7.org/linux/man-pages/man1/crontab.1.html"
+last_verified = "2026-06-17"
+
+[[quirk]]
+scheduler = "cron"
+platform = "all"
+topic = "field-grammar"
+detail = "Standard crontab fields are minute hour day-of-month month day-of-week; when day-of-month and day-of-week are both restricted, the job runs when EITHER matches (the Vixie rule)."
+source = "https://man7.org/linux/man-pages/man5/crontab.5.html"
+last_verified = "2026-06-17"
+
+# ── template (copy this, fill it in, delete the leading '# ') ──────────────
+# [[quirk]]
+# scheduler = "systemd"           # cron | launchd | systemd
+# platform = "linux"              # darwin | linux | all
+# topic = "timer-next-elapse"     # short slug
+# detail = "One or two sentences describing the behavior lapsed relies on."
+# source = "https://man7.org/linux/man-pages/man5/systemd.timer.5.html"
+# last_verified = "2026-06-17"    # YYYY-MM-DD you confirmed it
