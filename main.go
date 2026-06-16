@@ -60,6 +60,7 @@ func run(args []string) int {
 		jsonOut     = fs.Bool("json", false, "emit JSON (schemaVersion-tagged)")
 		ciMode      = fs.Bool("ci", false, "exit 1 if any job has lapsed")
 		only        = fs.String("only", "", "limit to one scheduler: cron | launchd")
+		crontabPath = fs.String("crontab", "", "lint a crontab FILE instead of the live crontab (great for CI)")
 		sourcesPath = fs.String("sources", "", "path to a custom sources.toml")
 		listQuirks  = fs.Bool("list-quirks", false, "list the sourced scheduler facts lapsed relies on")
 		noRedact    = fs.Bool("no-redact", false, "do NOT redact secrets in shown command-lines")
@@ -98,9 +99,18 @@ func run(args []string) int {
 
 	var jobs []scheduler.Job
 	if *only != "launchd" {
-		jobs = append(jobs, collect.Cron()...)
+		if *crontabPath != "" {
+			cronJobs, err := collect.CronFrom(*crontabPath)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "error:", err)
+				return exitUsage
+			}
+			jobs = append(jobs, cronJobs...)
+		} else {
+			jobs = append(jobs, collect.Cron()...)
+		}
 	}
-	if *only != "cron" {
+	if *only != "cron" && *crontabPath == "" {
 		jobs = append(jobs, collect.Launchd()...)
 	}
 	if len(jobs) == 0 {

@@ -10,6 +10,8 @@ A cron job or a launchd agent stops firing — a typo'd path, a schedule that ca
 
 `lapsed` reads the scheduled jobs you already have and shows you which ones have lapsed. No instrumentation, no agent, no telemetry — and it never calls a job dead unless it can prove it.
 
+![lapsed flagging a never-fires, an orphaned, and a malformed job in a crontab](assets/demo.gif)
+
 ```
 $ lapsed
 
@@ -46,15 +48,25 @@ Single static binary, no runtime, no network, no telemetry.
 ## Usage
 
 ```sh
-lapsed                     # check this user's cron + launchd jobs
-lapsed --ci                # exit 1 if anything has lapsed (use in CI or a digest)
-lapsed --only launchd      # only launchd agents
-lapsed --json              # machine-readable (schemaVersion-tagged)
-lapsed --list-quirks       # show the sourced facts lapsed relies on
-lapsed --no-redact         # show full command-lines (off by default for a reason)
+lapsed                       # check this user's cron + launchd jobs
+lapsed --ci                  # exit 1 if anything has lapsed (use in CI or a digest)
+lapsed --crontab ./crontab   # lint a crontab FILE (e.g. in CI before you deploy it)
+lapsed --only launchd        # only launchd agents
+lapsed --json                # machine-readable (schemaVersion-tagged)
+lapsed --list-quirks         # show the sourced facts lapsed relies on
+lapsed --no-redact           # show full command-lines (off by default for a reason)
 ```
 
-Run it on a login shell or a daily digest so it reaches you instead of waiting to be remembered — that's the whole job of a tool that detects things you've forgotten.
+### Get a heads-up instead of remembering to look
+
+A checker you have to remember to run can't catch what you've forgotten. Opt into a daily digest and a one-line login alert — it reaches you only when something has actually lapsed:
+
+```sh
+lapsed install             # daily digest + a login alert (launchd on macOS, cron elsewhere)
+lapsed uninstall           # removes both, cleanly
+```
+
+`install` is fully reversible: a single guarded block in your shell rc and one scheduled job (which `lapsed` then watches like any other — it keeps an eye on its own digest).
 
 ## How it decides (and why it stays quiet)
 

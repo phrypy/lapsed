@@ -67,7 +67,7 @@ func one(j scheduler.Job, now time.Time, lastExit map[string]int) scheduler.Verd
 			return v
 		}
 		v.NextFire = &next
-		return withLastRun(v, j, lastExit, "next fire "+next.Format("2006-01-02 15:04"))
+		return withLastRun(v, j, lastExit, "on schedule")
 
 	default:
 		// No schedule we could read (binary plist, calendar array, unknown

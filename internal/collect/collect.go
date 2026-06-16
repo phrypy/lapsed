@@ -32,6 +32,17 @@ func Cron() []scheduler.Job {
 	return parseCrontab(out, "crontab")
 }
 
+// CronFrom reads cron jobs from a crontab file instead of the live crontab.
+// Useful for linting a crontab kept in version control (e.g. in CI) before it
+// is deployed.
+func CronFrom(path string) ([]scheduler.Job, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	return parseCrontab(data, path), nil
+}
+
 var envLine = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*\s*=`)
 
 func parseCrontab(data []byte, source string) []scheduler.Job {

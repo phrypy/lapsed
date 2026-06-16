@@ -1,0 +1,8 @@
+# A sample crontab for the lapsed demo. Lint any crontab file with:
+#   lapsed --crontab path/to/crontab --only cron
+0 3 * * * /usr/bin/curl -s https://api.example.com/ping?token=sk-live-9f8e7d6c
+*/15 * * * * /usr/bin/rsync -a /data /backup
+0 0 30 2 * /usr/bin/clean-tmp
+0 * * * * /opt/old/deploy.sh
+0 9 * * MON /usr/bin/report
+@reboot /usr/local/bin/warmup
